@@ -1,15 +1,13 @@
 # Adhesive Selector — Review Copy
 
-This repository is a clean, public review workspace for the Android application **تطبيق الغراء المناسب**.
+This public repository is a clean source snapshot for independent review of the Android application **تطبيق الغراء المناسب**.
 
 - Original private repository: https://github.com/alfaouzi/adhesive-selector-android
-- Purpose: independent code and technical review.
-- This repository is separate from the original project. No original Git history is copied here.
+- Source copied from the original `main` branch.
+- No original Git history was copied.
+- `.env.example` and `metadata.json` were intentionally omitted.
+- `.gitignore` was tightened to exclude local configuration and signing files (`.env`, `local.properties`, `*.jks`, and `*.keystore`).
 
-## Review status
+## Review limitations
 
-The repository is being prepared for a source-code review. Do not treat this workspace as a release build or as evidence that the application has passed security, scientific, or functional validation.
-
-## Security
-
-Do not commit API keys, signing files, passwords, local configuration, user data, or other secrets. Any source files copied here must be reviewed before publication.
+This is a review snapshot, not a verified release. No Android build, unit test, instrumentation test, or runtime test has been run as part of this transfer. The source has had a limited automated scan for common secret patterns, not a complete security audit. Review all files and configuration before relying on or distributing the project.
