@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">الغراء المناسب</string>
+    <string name="app_subtitle">دليل اختيار المواد اللاصقة للربط الهندسي واليدوي</string>
+    <string name="select_first_material">المادة الأولى</string>
+    <string name="select_second_material">المادة الثانية</string>
+    <string name="swap_materials">تبديل المادتين</string>
+    <string name="material_selection">اختيار المواد</string>
+    <string name="search">البحث</string>
+    <string name="favorites">المحفوظات</string>
+    <string name="adhesive_guide">دليل المواد اللاصقة</string>
+    <string name="recommendation_details">تفاصيل التوصية</string>
+    <string name="primary_adhesive">المادة اللاصقة المقترحة</string>
+    <string name="alternative_adhesive">بديل مدعوم بالأدلة</string>
+    <string name="conditions_and_limitations">شروط التطبيق والقيود</string>
+    <string name="safety_warnings">إرشادات السلامة والوقاية</string>
+    <string name="structural_notes">طبيعة الترابط (إنشائي / تثبيت / عزل)</string>
+    <string name="technical_references">المراجع والمصادر التقنية</string>
+    <string name="grade_disclaimer">تنبيه: درجات التوصية (A/B/C) هي مؤشرات أولية لملائمة التطبيق، ولا تعبر عن القوة الميكانيكية أو السلامة الإنشائية المعتمدة.</string>
+    <string name="specify_subtype">يرجى تحديد نوع المادة بدقة</string>
+    <string name="unknown_subtype">لا أعلم / غير محدد</string>
+    <string name="uncertainty_notice">تنبيه عدم التيقن: اللدائن والمطاط تتفاوت كيميائياً بشكل حاد. لا يمكن تقديم توصية حاسمة دون فحص النوع الدقيق لتجنب فشل الالتصاق.</string>
+    <string name="silicone_warning">تنبيه هام: سيليكون RTV ليس مادة لاصقة إنشائية، بل مانع تسرب مرن للفواصل والاهتزازات.</string>
+    <string name="verified_record">توصية معتمدة فنياً وموثقة</string>
+    <string name="placeholder_record">سجل تمهيدي قيد التوثيق الفني المعياري</string>
+    <string name="add_to_favorites">إضافة إلى المحفوظات</string>
+    <string name="remove_from_favorites">إزالة من المحفوظات</string>
+    <string name="no_favorites_yet">لا توجد أزواج محفوظة بعد</string>
+    <string name="search_hint">ابحث باسم المادة أو نوع الغراء (مثلاً: إيبوكسي، خشب، سيانوأكريلات)...</string>
+</resources>
