@@ -100,7 +100,8 @@ fun MaterialSelectionScreen(
     onSwapMaterials: () -> Unit,
     onSelectPlasticSubtype: (PlasticSubtype) -> Unit,
     onSelectRubberSubtype: (RubberSubtype) -> Unit,
-    onToggleFavorite: () -> Unit
+    onToggleFavorite: () -> Unit,
+    onOpenGuide: (String) -> Unit = {}
 ) {
     var pickerTarget by remember { mutableStateOf<Int?>(null) } // 1 for Material A, 2 for Material B
     var showPlasticSubtypeSheet by remember { mutableStateOf(false) }
@@ -305,6 +306,7 @@ fun MaterialSelectionScreen(
             evaluated = currentRecommendation,
             isFavorite = isFavorite,
             onToggleFavorite = onToggleFavorite,
+            onOpenGuide = onOpenGuide,
             onDismiss = { showDetailSheet = false },
             sheetState = detailSheetState
         )
@@ -459,46 +461,62 @@ private fun RecommendationSummaryCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(gradeColor),
-                        contentAlignment = Alignment.Center
-                    ) {
+                if (record.isPlaceholder) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = grade.code,
-                            color = Color.White,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = grade.titleAr,
+                            text = "لا توجد توصية موثوقة حالياً",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = gradeColor
+                            color = AmberWarning
                         )
                         Text(
-                            text = if (record.isVerified) "سجل فني معتمد" else "سجل تمهيدي قيد التوثيق",
+                            text = "هذا الزوج قيد المراجعة",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(gradeColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = grade.code,
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = grade.titleAr,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = gradeColor
+                            )
+                            Text(
+                                text = if (record.references.isNotEmpty()) "مراجع فنية مرفقة — ليست شهادة اختبار" else "معلومات أولية غير معتمدة",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
 
-                IconButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier.testTag("summary_favorite_button")
-                ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                        contentDescription = "حفظ في المفضلة",
-                        tint = if (isFavorite) EngineeringBlue else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.testTag("summary_favorite_button")
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                            contentDescription = "حفظ في المفضلة",
+                            tint = if (isFavorite) EngineeringBlue else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -533,28 +551,34 @@ private fun RecommendationSummaryCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Suggested Adhesive
-            Text(
-                text = "المادة اللاصقة المقترحة:",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = evaluated.effectiveSuggestedAdhesiveAr,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = EngineeringBlue
-            )
-
-            // Alternative if exists
-            evaluated.effectiveAlternativeAdhesiveAr?.let { alt ->
-                Spacer(modifier = Modifier.height(8.dp))
+            if (record.isPlaceholder) {
                 Text(
-                    text = "البديل: $alt",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "لا تعرض هذه النسخة لاصقاً مقترحاً لهذا الزوج. راجع نوع المادتين وظروف الاستخدام والنشرة الفنية لأي منتج تفكر فيه.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            } else {
+                Text(
+                    text = "المادة اللاصقة المقترحة:",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = evaluated.effectiveSuggestedAdhesiveAr,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = EngineeringBlue
+                )
+
+                evaluated.effectiveAlternativeAdhesiveAr?.let { alt ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "البديل: $alt",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -683,7 +707,7 @@ private fun PlasticSubtypeSheet(
             )
             Spacer(modifier = Modifier.height(14.dp))
 
-            PlasticSubtype.entries.forEach { subtype ->
+            PlasticSubtype.entries.filter { it.isSelectable }.forEach { subtype ->
                 Card(
                     onClick = { onSelect(subtype) },
                     modifier = Modifier

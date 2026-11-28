@@ -128,11 +128,24 @@ class AdhesiveViewModel @JvmOverloads constructor(
         )
 
     fun selectMaterialA(material: MaterialType) {
-        _materialA.value = material
+        updateMaterials(newA = material, newB = _materialB.value)
     }
 
     fun selectMaterialB(material: MaterialType) {
-        _materialB.value = material
+        updateMaterials(newA = _materialA.value, newB = material)
+    }
+
+    private fun updateMaterials(newA: MaterialType, newB: MaterialType) {
+        val hadPlastic = _materialA.value == MaterialType.PLASTIC || _materialB.value == MaterialType.PLASTIC
+        val hasPlastic = newA == MaterialType.PLASTIC || newB == MaterialType.PLASTIC
+        val hadRubber = _materialA.value == MaterialType.RUBBER || _materialB.value == MaterialType.RUBBER
+        val hasRubber = newA == MaterialType.RUBBER || newB == MaterialType.RUBBER
+
+        if (hadPlastic && !hasPlastic) _plasticSubtype.value = PlasticSubtype.UNKNOWN
+        if (hadRubber && !hasRubber) _rubberSubtype.value = RubberSubtype.UNKNOWN
+
+        _materialA.value = newA
+        _materialB.value = newB
     }
 
     fun swapMaterials() {

@@ -166,18 +166,26 @@ private fun FavoriteItemCard(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(gradeColor),
-                contentAlignment = Alignment.Center
-            ) {
+            if (!record.isPlaceholder) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(gradeColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = record.grade.code,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                }
+            } else {
                 Text(
-                    text = record.grade.code,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+                    text = "قيد",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall
                 )
             }
 
@@ -191,9 +199,9 @@ private fun FavoriteItemCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = record.suggestedAdhesiveAr,
+                    text = if (record.isPlaceholder) "قيد المراجعة — لا توجد توصية موثوقة حالياً" else record.suggestedAdhesiveAr,
                     style = MaterialTheme.typography.bodySmall,
-                    color = EngineeringBlue,
+                    color = if (record.isPlaceholder) MaterialTheme.colorScheme.onSurfaceVariant else EngineeringBlue,
                     maxLines = 1
                 )
             }

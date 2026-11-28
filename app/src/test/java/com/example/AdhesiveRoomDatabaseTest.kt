@@ -6,7 +6,10 @@ import com.example.data.local.AdhesiveDatabase
 import com.example.data.local.FavoriteEntity
 import com.example.data.local.InitialDataSeeder
 import com.example.data.local.PairRecommendationEntity
+import com.example.data.repository.AdhesiveRepositoryImpl
 import com.example.domain.model.MaterialType
+import com.example.domain.model.PlasticSubtype
+import com.example.domain.model.RubberSubtype
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -101,6 +104,42 @@ class AdhesiveRoomDatabaseTest {
         // Delete favorite
         favoriteDao.deleteFavorite(testKey)
         assertFalse("Key should not be a favorite after deletion", favoriteDao.isFavoriteDirect(testKey))
+    }
+
+
+    @Test
+    fun testEnsureDatabaseSeededRefreshesCatalogWithoutLosingFavorites() = runBlocking {
+        val pairDao = database.pairRecommendationDao()
+        val favoriteDao = database.favoriteDao()
+        val key = "WOOD_WOOD"
+        favoriteDao.insertFavorite(FavoriteEntity(pairKey = key))
+
+        val oldRecord = pairDao.getByKey(key)!!
+        pairDao.insert(oldRecord.copy(suggestedAdhesiveAr = "نص قديم"))
+
+        AdhesiveRepositoryImpl(pairDao, favoriteDao).ensureDatabaseSeeded()
+
+        val refreshed = pairDao.getByKey(key)!!
+        val expected = InitialDataSeeder.getAll36PairRecords().first { it.pairKey == key }
+        assertEquals(expected.suggestedAdhesiveAr, refreshed.suggestedAdhesiveAr)
+        assertTrue("Catalog refresh must preserve the separate favorites table", favoriteDao.isFavoriteDirect(key))
+        assertEquals(36, pairDao.getCount())
+    }
+
+    @Test
+    fun testChangingAwayFromPlasticOrRubberResetsItsSubtype() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val viewModel = com.example.ui.AdhesiveViewModel(app)
+
+        viewModel.selectMaterialA(MaterialType.PLASTIC)
+        viewModel.selectPlasticSubtype(PlasticSubtype.PE_PP)
+        viewModel.selectMaterialA(MaterialType.METAL)
+        assertEquals(PlasticSubtype.UNKNOWN, viewModel.plasticSubtype.value)
+
+        viewModel.selectMaterialB(MaterialType.RUBBER)
+        viewModel.selectRubberSubtype(RubberSubtype.SILICONE)
+        viewModel.selectMaterialB(MaterialType.WOOD)
+        assertEquals(RubberSubtype.UNKNOWN, viewModel.rubberSubtype.value)
     }
 
     @Test

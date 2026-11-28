@@ -68,7 +68,13 @@ data class PairRecommendationEntity(
     val technicalReferencesJson: String,
 
     @ColumnInfo(name = "is_verified")
-    val isVerified: Boolean = false
+    val isVerified: Boolean = false,
+
+    @ColumnInfo(name = "suggested_family_id")
+    val suggestedFamilyId: String? = null,
+
+    @ColumnInfo(name = "alternative_family_id")
+    val alternativeFamilyId: String? = null
 ) {
     fun toDomain(): RecommendationRecord {
         val referencesList = mutableListOf<TechnicalReference>()
@@ -108,7 +114,9 @@ data class PairRecommendationEntity(
             safetyWarningsEn = safetyWarningsEn,
             structuralNotesAr = structuralNotesAr,
             references = referencesList,
-            isVerified = isVerified
+            isVerified = isVerified,
+            suggestedFamilyId = suggestedFamilyId,
+            alternativeFamilyId = alternativeFamilyId
         )
     }
 
@@ -141,7 +149,9 @@ data class PairRecommendationEntity(
                 safetyWarningsEn = record.safetyWarningsEn,
                 structuralNotesAr = record.structuralNotesAr,
                 technicalReferencesJson = array.toString(),
-                isVerified = record.isVerified
+                isVerified = record.isVerified,
+                suggestedFamilyId = record.suggestedFamilyId,
+                alternativeFamilyId = record.alternativeFamilyId
             )
         }
     }

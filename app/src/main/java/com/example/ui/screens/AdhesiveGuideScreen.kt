@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -37,6 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,7 +87,7 @@ val ADHESIVE_FAMILIES = listOf(
         bondingType = "تثبيت سريع غير إنشائي للأحمال الديناميكية",
         cureMechanism = "بلمرة فائقة السرعة تتفعل بجزيئات الرطوبة المجهرية الممتصة على الأسطح.",
         bestFor = "القطع الصغيرة المحكمة الإغلاق، المطاط، الخزف، الإصلاحات السريعة خفيفة الحمل.",
-        criticalPitfalls = "ضعيف جداً في مقاومة إجهاد الصدمات والتقشير والحرارة والماء المستمر. غير قادر على ملء الفراغات إلا في الصيغ الهلامية (Gel)."
+        criticalPitfalls = "ضعيف في مقاومة إجهاد الصدمات والتقشير والحرارة والماء المستمر. لا يملأ الفراغات جيداً إلا في الصيغ الهلامية (Gel). تحذير سلامة مهم: لا تُشبع القطن أو الصوف أو الأقمشة السليلوزية بالسيانوأكريلات؛ فقد يولد التفاعل حرارة شديدة ويسبب حروقاً. أبعده عن الملابس والجلد واتبع صحيفة بيانات السلامة (SDS). مرجع حالة منشورة: https://pmc.ncbi.nlm.nih.gov/articles/PMC7335472/"
     ),
     AdhesiveFamilyInfo(
         id = "PVA",
@@ -91,7 +96,7 @@ val ADHESIVE_FAMILIES = listOf(
         bondingType = "إنشائي للأخشاب المسامية فقط",
         cureMechanism = "تبخر الماء وامتصاص الألياف للرطوبة لتشابك ميكانيكي وروابط هيدروجينية.",
         bestFor = "الخشب، الورق، الكرتون، القماش المسامي.",
-        criticalPitfalls = "عديم الفعالية تماماً على الأسطح غير المسامية (المعادن، الزجاج، اللدائن). يتطلب ضغط مرابط مستمر حتى الجفاف."
+        criticalPitfalls = "عادةً لا يكون PVA المائي خياراً مناسباً للأسطح غير المسامية مثل المعادن والزجاج ومعظم اللدائن؛ تحقّق من نطاق المنتج المحدد. قد يحتاج إلى تثبيت حتى الجفاف وفق تعليمات المصنع."
     ),
     AdhesiveFamilyInfo(
         id = "CONTACT_CEMENT",
@@ -118,13 +123,45 @@ val ADHESIVE_FAMILIES = listOf(
         bondingType = "عزل ومانع تسرب مرن - ليس لاصقاً إنشائياً",
         cureMechanism = "تصلب رطوبي يطلق حمض الخليك (حمضي) أو كحول (محايد)، مرن للغاية.",
         bestFor = "عزل فواصل المياه، امتصاص الاهتزازات، حواشي المحركات، إحكام زجاج النوافذ وحوض الأسماك.",
-        criticalPitfalls = "تحذير قطعي: سيليكون RTV ليس مادة لاصقة إنشائية. قوة القص فيه منخفضة جداً ويزحف تحت الحمل. لا تلتصق به الدهانات ولا يلتصق به أي غراء آخر.",
+        criticalPitfalls = "تنبيه مهم: سيليكون RTV الشائع مخصص أساساً للعزل والمرونة، ولا ينبغي اعتباره لاصقاً إنشائياً دون تصريح صريح من المصنع. قد تكون مقاومة القص والزحف غير مناسبة للأحمال المستمرة. التصاق الدهانات أو المواد اللاصقة الأخرى به محدود غالباً، لكن توجد أنظمة تحضير ومواد متخصصة؛ راجع نشرة المنتج.",
         isSiliconeNotice = true
+    ),
+    AdhesiveFamilyInfo(
+        id = "UV_ADHESIVE",
+        nameAr = "لاصق معالج بالأشعة فوق البنفسجية (UV)",
+        nameEn = "UV-Curing Adhesive",
+        bondingType = "لاصق متخصص يعتمد على مصدر ضوء مناسب",
+        cureMechanism = "يتصلب ضوئياً عند تعرض التركيبة لطول موجي وشدة وزمن إضاءة يحددها المصنع.",
+        bestFor = "بعض تطبيقات الزجاج والمواد الشفافة عندما تسمح هندسة الوصلة بوصول الضوء وتؤكد نشرة المنتج توافق الركيزتين.",
+        criticalPitfalls = "لا يتصلب الضوء بالضرورة في المناطق المحجوبة أو العميقة؛ تختلف التركيبات ولا يكفي وصف UV وحده لإثبات توافقه مع الزجاج أو المعدن."
+    ),
+    AdhesiveFamilyInfo(
+        id = "SOLVENT_CEMENT",
+        nameAr = "لاصق لحام المذيبات للبلاستيك",
+        nameEn = "Solvent Cement",
+        bondingType = "إذابة سطحية ولحام كيميائي لبعض اللدائن",
+        cureMechanism = "يليّن المذيب السطحين المتوافقين ثم يتبخر ليكوّن منطقة التحام.",
+        bestFor = "أنواع محددة من اللدائن مثل PVC الصلب عند استخدام منتج مخصص ومعتمد.",
+        criticalPitfalls = "ليس مناسباً لكل أنواع البلاستيك؛ قد تتلف المذيبات بعض البوليمرات. تحقق من نوع الراتنج والتهوية والاشتعال وتعليمات المنتج."
+    ),
+    AdhesiveFamilyInfo(
+        id = "TEXTILE_ADHESIVE",
+        nameAr = "لاصق الأقمشة والمنسوجات",
+        nameEn = "Textile / Fabric Adhesive",
+        bondingType = "ربط مرن للألياف والمنسوجات",
+        cureMechanism = "تختلف آلية التصلب بحسب التركيبة؛ قد تكون مشتتاً مائياً أو بوليمراً مرناً أو نظاماً آخر.",
+        bestFor = "أعمال نسيجية أو حرفية خفيفة عندما يذكر المصنع نوع الألياف والسطح المقابل صراحة.",
+        criticalPitfalls = "تختلف الأقمشة والتشطيبات كثيراً؛ لا تفترض ملاءمة لاصق نسيجي عام للتنجيد أو الأحمال أو الغسيل المتكرر دون مواصفات واختبار."
     )
 )
 
 @Composable
-fun AdhesiveGuideScreen() {
+fun AdhesiveGuideScreen(selectedFamilyId: String? = null) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(selectedFamilyId) {
+        val index = ADHESIVE_FAMILIES.indexOfFirst { it.id == selectedFamilyId }
+        if (index >= 0) listState.animateScrollToItem(index)
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -160,19 +197,21 @@ fun AdhesiveGuideScreen() {
         Spacer(modifier = Modifier.height(14.dp))
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(ADHESIVE_FAMILIES) { family ->
-                AdhesiveFamilyCard(family)
+                AdhesiveFamilyCard(family, selected = family.id == selectedFamilyId)
             }
         }
     }
 }
 
 @Composable
-private fun AdhesiveFamilyCard(family: AdhesiveFamilyInfo) {
-    var expanded by remember { mutableStateOf(false) }
+private fun AdhesiveFamilyCard(family: AdhesiveFamilyInfo, selected: Boolean) {
+    var expanded by remember(family.id, selected) { mutableStateOf(selected) }
+    val context = LocalContext.current
 
     Card(
         modifier = Modifier
@@ -279,6 +318,19 @@ private fun AdhesiveFamilyCard(family: AdhesiveFamilyInfo) {
                         color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = 18.sp,
                         modifier = Modifier.padding(top = 2.dp)
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = {
+                            val query = Uri.encode("${family.nameAr} ${family.nameEn} adhesive glue")
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?tbm=isch&q=$query")))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("شاهد صور هذا النوع") }
+                    Text(
+                        text = "الصور للتعرّف على شكل المادة أو العبوة فقط، ولا تثبت توافقها مع المواد المراد لصقها.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

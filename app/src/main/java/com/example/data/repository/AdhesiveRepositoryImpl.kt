@@ -76,10 +76,15 @@ class AdhesiveRepositoryImpl(
     }
 
     override suspend fun ensureDatabaseSeeded() {
-        if (pairDao.getCount() < 36) {
-            val records = InitialDataSeeder.getAll36PairRecords()
-            val entities = records.map { PairRecommendationEntity.fromDomain(it) }
-            pairDao.insertAll(entities)
+        val expected = InitialDataSeeder.getAll36PairRecords()
+            .map { PairRecommendationEntity.fromDomain(it) }
+        val current = pairDao.getAllRecommendationsDirect()
+        if (current.size != expected.size ||
+            current.associateBy { it.pairKey } != expected.associateBy { it.pairKey }
+        ) {
+            // This table contains app-owned reference data; favorites are stored separately.
+            // Refresh the catalog atomically when the bundled content changes.
+            pairDao.replaceAll(expected)
         }
     }
 }

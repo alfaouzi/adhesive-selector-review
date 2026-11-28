@@ -53,6 +53,7 @@ enum class AppTab(
 @Composable
 fun MainScreen(viewModel: AdhesiveViewModel) {
     var currentTab by remember { mutableStateOf(AppTab.SELECTION) }
+    var selectedGuideFamilyId by remember { mutableStateOf<String?>(null) }
 
     val materialA by viewModel.materialA.collectAsStateWithLifecycle()
     val materialB by viewModel.materialB.collectAsStateWithLifecycle()
@@ -129,7 +130,8 @@ fun MainScreen(viewModel: AdhesiveViewModel) {
                         onSwapMaterials = { viewModel.swapMaterials() },
                         onSelectPlasticSubtype = { viewModel.selectPlasticSubtype(it) },
                         onSelectRubberSubtype = { viewModel.selectRubberSubtype(it) },
-                        onToggleFavorite = { viewModel.toggleFavorite() }
+                        onToggleFavorite = { viewModel.toggleFavorite() },
+                        onOpenGuide = { familyId -> selectedGuideFamilyId = familyId; currentTab = AppTab.GUIDE }
                     )
                 }
 
@@ -166,7 +168,7 @@ fun MainScreen(viewModel: AdhesiveViewModel) {
                 }
 
                 AppTab.GUIDE -> {
-                    AdhesiveGuideScreen()
+                    AdhesiveGuideScreen(selectedFamilyId = selectedGuideFamilyId)
                 }
             }
         }

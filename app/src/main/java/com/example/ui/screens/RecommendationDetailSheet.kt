@@ -69,6 +69,7 @@ fun RecommendationDetailSheet(
     evaluated: EvaluatedRecommendation,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    onOpenGuide: (String) -> Unit = {},
     onDismiss: () -> Unit,
     sheetState: SheetState
 ) {
@@ -121,15 +122,17 @@ fun RecommendationDetailSheet(
                 }
 
                 Row {
-                    IconButton(
-                        onClick = onToggleFavorite,
-                        modifier = Modifier.testTag("detail_favorite_button")
-                    ) {
-                        Icon(
-                            imageVector = if (isFavorite) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            contentDescription = if (isFavorite) "إزالة من المحفوظات" else "إضافة للمحفوظات",
-                            tint = if (isFavorite) EngineeringBlue else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    if (!record.isPlaceholder) {
+                        IconButton(
+                            onClick = onToggleFavorite,
+                            modifier = Modifier.testTag("detail_favorite_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                contentDescription = if (isFavorite) "إزالة من المحفوظات" else "إضافة للمحفوظات",
+                                tint = if (isFavorite) EngineeringBlue else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     IconButton(onClick = onDismiss) {
                         Icon(
@@ -142,109 +145,93 @@ fun RecommendationDetailSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Verified vs Placeholder Status Pill
-            if (record.isVerified) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(GradeAGreenLight)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        tint = GradeAGreen,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "سجل معتمد وموثق بالمعايير الفنية المخبرية",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = GradeAGreen,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(GradeBYellowLight)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = GradeBYellow,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "سجل تمهيدي قيد التوثيق الفني المعياري (Placeholder)",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = GradeBYellow,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            // Evidence and review status
+            val statusText = when {
+                record.isPlaceholder -> "لا توجد توصية موثوقة حالياً — هذا الزوج قيد المراجعة"
+                record.references.isNotEmpty() -> "توجد مراجع فنية مرفقة؛ لا يعني ذلك اختباراً مخبرياً"
+                else -> "بيانات أولية؛ يلزم التحقق من المنتج وظروف الاستخدام"
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(GradeBYellowLight)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null,
+                    tint = GradeBYellow,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Grade Classification Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = gradeBgColor),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            if (!record.isPlaceholder) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = gradeBgColor),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                            .background(gradeColor),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = grade.code,
-                            color = Color.White,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = grade.titleAr,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = gradeColor
-                        )
-                        Text(
-                            text = grade.descriptionAr,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .background(gradeColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = grade.code,
+                                color = Color.White,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = grade.titleAr,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = gradeColor
+                            )
+                            Text(
+                                text = grade.descriptionAr,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
-            }
 
-            // Legal & Classification Disclaimer (Required)
-            Text(
-                text = RecommendationGrade.DISCLAIMER_AR,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+                Text(
+                    text = RecommendationGrade.DISCLAIMER_AR,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            } else {
+                DetailSection(
+                    title = "قبل اختيار اللاصق",
+                    icon = Icons.Default.Info,
+                    content = "حدّد نوع المادتين بدقة، والغرض من الوصلة، وهل ستتعرض للماء أو الحرارة أو الحركة أو حمل مستمر. لا تعتمد على اسم عام مثل «متعدد الأغراض». تحقق من النشرة الفنية (TDS) وصحيفة بيانات السلامة (SDS)، واطلب تأكيد الشركة المصنعة لتوافق المنتج مع السطحين."
+                )
+            }
 
             // Critical Subtype Uncertainty Warning Banner
             if (evaluated.hasUncertaintyWarning || evaluated.subtypeNoticesAr.isNotEmpty()) {
@@ -288,63 +275,76 @@ fun RecommendationDetailSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Primary Suggested Adhesive Box
-            Text(
-                text = "المادة اللاصقة المقترحة",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = evaluated.effectiveSuggestedAdhesiveAr,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = EngineeringBlue
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = record.suggestedAdhesiveEn,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Alternative Adhesive
-            if (!evaluated.effectiveAlternativeAdhesiveAr.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(14.dp))
+            if (!record.isPlaceholder) {
                 Text(
-                    text = "بديل مدعوم بالأدلة",
-                    style = MaterialTheme.typography.titleSmall,
+                    text = "المادة اللاصقة المقترحة",
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = evaluated.effectiveAlternativeAdhesiveAr,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = evaluated.effectiveSuggestedAdhesiveAr,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = EngineeringBlue
                         )
-                        record.alternativeAdhesiveEn?.let {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = record.suggestedAdhesiveEn,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        evaluated.effectiveSuggestedFamilyId?.let { familyId ->
+                            Spacer(modifier = Modifier.height(8.dp))
+                            androidx.compose.material3.TextButton(
+                                onClick = { onOpenGuide(familyId) },
+                                modifier = Modifier.testTag("open_suggested_adhesive_guide")
+                            ) { Text("معلومات هذا اللاصق في الدليل") }
+                        }
+                    }
+                }
+
+                if (!evaluated.effectiveAlternativeAdhesiveAr.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = "بديل يحتاج إلى تحقق من توافق المنتج",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = evaluated.effectiveAlternativeAdhesiveAr,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
+                            record.alternativeAdhesiveEn?.let {
+                                Text(
+                                    text = it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            evaluated.effectiveAlternativeFamilyId?.let { familyId ->
+                                androidx.compose.material3.TextButton(
+                                    onClick = { onOpenGuide(familyId) },
+                                    modifier = Modifier.testTag("open_alternative_adhesive_guide")
+                                ) { Text("معلومات البديل في الدليل") }
+                            }
                         }
                     }
                 }
@@ -373,6 +373,29 @@ fun RecommendationDetailSheet(
                 icon = Icons.Default.Info,
                 content = record.conditionsAndLimitationsAr
             )
+
+            // Warn whenever cyanoacrylate appears in the primary or alternative recommendation.
+            val adhesiveNames = listOf(
+                record.suggestedAdhesiveAr,
+                record.suggestedAdhesiveEn,
+                record.alternativeAdhesiveAr.orEmpty(),
+                record.alternativeAdhesiveEn.orEmpty(),
+                evaluated.effectiveSuggestedAdhesiveAr,
+                evaluated.effectiveAlternativeAdhesiveAr.orEmpty()
+            ).joinToString(" ").lowercase()
+            val mentionsCyanoacrylate = adhesiveNames.contains("سيانوأكريلات") ||
+                adhesiveNames.contains("cyanoacrylate") ||
+                adhesiveNames.contains("super glue") ||
+                adhesiveNames.contains("السوبر جلو")
+
+            if (mentionsCyanoacrylate) {
+                DetailSection(
+                    title = "تحذير خاص بالصمغ السريع (السيانوأكريلات)",
+                    icon = Icons.Default.Warning,
+                    content = "لا تُشبع القطن أو الصوف أو الأقمشة السليلوزية بالسيانوأكريلات؛ فقد ينتج عن التفاعل ارتفاع شديد في الحرارة وحروق. أبعده عن الملابس والجلد، واتبع ملصق المنتج وصحيفة بيانات السلامة (SDS).",
+                    isWarning = true
+                )
+            }
 
             // Safety Warnings
             DetailSection(

@@ -8,6 +8,7 @@ import com.example.domain.model.RubberSubtype
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -130,6 +131,63 @@ class AdhesiveDomainMatrixTest {
     }
 
     @Test
+    fun testAdhesiveGuideLinksAreSpecificAndSubtypeAware() {
+        val records = InitialDataSeeder.getAll36PairRecords()
+        val woodWood = records.first {
+            it.materialA == MaterialType.WOOD && it.materialB == MaterialType.WOOD
+        }
+        assertEquals("PVA", woodWood.suggestedFamilyId)
+        assertNull(woodWood.alternativeFamilyId)
+
+        val ceramicPair = records.first {
+            it.materialA == MaterialType.CERAMIC && it.materialB == MaterialType.CERAMIC
+        }
+        assertNull("Multiple adhesive families must not be collapsed into one link", ceramicPair.suggestedFamilyId)
+        assertNull(ceramicPair.alternativeFamilyId)
+
+        val rubberWood = records.first {
+            (it.materialA == MaterialType.RUBBER && it.materialB == MaterialType.WOOD) ||
+                (it.materialA == MaterialType.WOOD && it.materialB == MaterialType.RUBBER)
+        }
+        val silicone = rubberWood.evaluate(rubberSubtype = RubberSubtype.SILICONE)
+        assertEquals("SILICONE_RTV", silicone.effectiveSuggestedFamilyId)
+        assertNull("Mechanical fastening is not an adhesive family", silicone.effectiveAlternativeFamilyId)
+
+        val unknownRubber = rubberWood.evaluate(rubberSubtype = RubberSubtype.UNKNOWN)
+        assertNull("Unknown rubber must not expose a misleading family link", unknownRubber.effectiveSuggestedFamilyId)
+    }
+
+
+    @Test
+    fun testMixedPlasticAndRubberPairDoesNotProduceAnOverriddenRecommendation() {
+        val record = InitialDataSeeder.getAll36PairRecords().first {
+            (it.materialA == MaterialType.PLASTIC && it.materialB == MaterialType.RUBBER) ||
+                (it.materialA == MaterialType.RUBBER && it.materialB == MaterialType.PLASTIC)
+        }
+        val evaluated = record.evaluate(
+            plasticSubtype = PlasticSubtype.PE_PP,
+            rubberSubtype = RubberSubtype.SILICONE
+        )
+        assertEquals(RecommendationGrade.GRADE_C, evaluated.effectiveGrade)
+        assertTrue(evaluated.effectiveSuggestedAdhesiveAr.isBlank())
+        assertNull(evaluated.effectiveAlternativeAdhesiveAr)
+        assertNull(evaluated.effectiveSuggestedFamilyId)
+        assertTrue(evaluated.hasUncertaintyWarning)
+        assertTrue(evaluated.subtypeNoticesAr.any { it.contains("البلاستيك والمطاط") })
+    }
+
+    @Test
+    fun testPlasticSubtypeChoicesSeparateChemicallyDifferentMaterials() {
+        val selectable = PlasticSubtype.entries.filter { it.isSelectable }
+        assertTrue(selectable.contains(PlasticSubtype.PVC_RIGID))
+        assertTrue(selectable.contains(PlasticSubtype.PVC_FLEXIBLE))
+        assertTrue(selectable.contains(PlasticSubtype.PMMA))
+        assertTrue(selectable.contains(PlasticSubtype.POLYCARBONATE))
+        assertFalse(selectable.contains(PlasticSubtype.PVC))
+        assertFalse(selectable.contains(PlasticSubtype.ACRYLIC_PC))
+    }
+
+    @Test
     fun testVerifiedSampleRecordsIntegrity() {
         val allRecords = InitialDataSeeder.getAll36PairRecords()
         val verified = allRecords.filter { it.isVerified }
@@ -142,6 +200,14 @@ class AdhesiveDomainMatrixTest {
         assertEquals("Must have exactly 4 reviewed unverified records", 4, reviewedUnverified.size)
         assertEquals("Must have exactly 27 raw placeholder records", 27, placeholders.size)
         assertEquals("Total records must be 36", 36, allRecords.size)
+        assertEquals("Must identify exactly 27 explicit placeholders", 27, allRecords.count { it.isPlaceholder })
+
+        for (placeholder in allRecords.filter { it.isPlaceholder }) {
+            val evaluated = placeholder.evaluate()
+            assertEquals("Placeholder ${placeholder.pairKey} must not have a recommendation grade", RecommendationGrade.GRADE_C, evaluated.effectiveGrade)
+            assertTrue("Placeholder ${placeholder.pairKey} must not expose a suggested adhesive", evaluated.effectiveSuggestedAdhesiveAr.isBlank())
+            assertEquals("Placeholder ${placeholder.pairKey} must not expose an alternative", null, evaluated.effectiveAlternativeAdhesiveAr)
+        }
 
         for (v in verified) {
             assertTrue("Verified record ${v.pairKey} must have non-empty Arabic explanation", v.explanationAr.isNotBlank())
@@ -159,7 +225,8 @@ class AdhesiveDomainMatrixTest {
 
         for (p in placeholders) {
             assertFalse("Placeholder ${p.pairKey} must have isVerified = false", p.isVerified)
-            assertTrue("Placeholder ${p.pairKey} must mention placeholder in Arabic", p.suggestedAdhesiveAr.contains("سجل تمهيدي") || p.explanationAr.contains("سجل تمهيدي"))
+            assertTrue("Placeholder ${p.pairKey} must state that no reliable recommendation is available", p.suggestedAdhesiveAr.contains("لا توجد توصية موثوقة"))
+            assertEquals("Placeholder ${p.pairKey} must not provide a generic alternative", null, p.alternativeAdhesiveAr)
         }
     }
 }

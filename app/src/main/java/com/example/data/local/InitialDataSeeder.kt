@@ -8,7 +8,7 @@ import com.example.domain.model.TechnicalReference
 /**
  * Seeds exactly 36 unique canonical material pairs for the 8 standard materials:
  * 8 materials -> (8 * 9) / 2 = 36 canonical pairs.
- * Contains 5 verified technical engineering sample records and 31 clearly marked placeholders.
+ * Contains 5 records with technical references, 4 additional preliminary records, and 27 explicit placeholders.
  */
 object InitialDataSeeder {
 
@@ -37,7 +37,15 @@ object InitialDataSeeder {
             }
         }
 
-        return records
+        val familyIdsByPair = mapOf(
+            getCanonicalKey(MaterialType.WOOD, MaterialType.WOOD) to ("PVA" to null),
+            getCanonicalKey(MaterialType.METAL, MaterialType.WOOD) to ("EPOXY" to null),
+            getCanonicalKey(MaterialType.FABRIC, MaterialType.WOOD) to ("TEXTILE_ADHESIVE" to null)
+        )
+        return records.map { record ->
+            val ids = familyIdsByPair[record.pairKey]
+            record.copy(suggestedFamilyId = ids?.first, alternativeFamilyId = ids?.second)
+        }
     }
 
     private fun getVerifiedSampleRecords(): List<RecommendationRecord> {
@@ -170,7 +178,7 @@ object InitialDataSeeder {
                 alternativeAdhesiveEn = "Cold Vulcanizing Fluid",
                 explanationAr = "المطاط مادة عالية المرونة تخضع للاستطالة والانثناء المستمر. المواد اللاصقة الصلبة كالإيبوكسي تتشقق وتنفصل فوراً؛ لذلك يلزم لاصق يحافظ على مرونة استطالة مطابقة للمطاط.",
                 explanationEn = "Rubber undergoes continuous flexure and elastic elongation. Rigid adhesives crack immediately; elastomeric contact adhesives provide matched elongation.",
-                conditionsAndLimitationsAr = "مشروط بفحص نوع المطاط: المطاط الطبيعي وSBR ونيوبرين تلتصق جيداً بغراء التماس بعد الصنفرة الخفيفة بـ Grit 120 وإزالة شحوم القولبة. تحذير حرج: مطاط السيليكون وEPDM لا يلتصقان بلاصق النيوبرين ويتطلبان معالجات أولية نادرة أو سيليكون مخصص. يجب ضغط السطحين بقوة فور التلامس.",
+                conditionsAndLimitationsAr = "مشروط بفحص نوع المطاط: قد تتوافق بعض درجات المطاط الطبيعي وSBR والنيوبرين مع لواصق تماس مناسبة بعد تجهيز السطح وفق تعليمات المنتج؛ لا تُعمّم ذلك على جميع التركيبات أو الدرجات. تحذير حرج: يصعب عادةً لصق مطاط السيليكون وEPDM بلاصق النيوبرين العام؛ يلزم نظام يصرّح المصنع بتوافقه مع الدرجة المحددة، وقد يتطلب تحضيراً أو برايمراً خاصاً. يجب ضغط السطحين بقوة فور التلامس.",
                 conditionsAndLimitationsEn = "Dependent on rubber subtype: Natural, SBR, and Neoprene bond well after solvent cleaning and abrading. Silicone and EPDM fail without specialized primers.",
                 safetyWarningsAr = "لاصق التماس التقليدي يحتوي على مذيبات عضوية طيارة وشديدة الاشتعال (تولوين / أسيتون). يحظر تماماً استخدامه قرب مصادر اللهب أو الشرر، ويلزم العمل في مكان مفتوح أو تهوية قسرية.",
                 safetyWarningsEn = "Solvent-based contact cement is highly flammable and volatile. Use strictly outdoors or with forced extraction.",
@@ -184,7 +192,7 @@ object InitialDataSeeder {
                 isVerified = true
             ),
 
-            // Additional Verified / Reviewed Record: Rubber x Wood
+            // Additional preliminary record (not marked verified): Rubber x Wood
             RecommendationRecord(
                 pairKey = getCanonicalKey(MaterialType.RUBBER, MaterialType.WOOD),
                 materialA = if (MaterialType.RUBBER.id <= MaterialType.WOOD.id) MaterialType.RUBBER else MaterialType.WOOD,
@@ -211,7 +219,7 @@ object InitialDataSeeder {
                 isVerified = false
             ),
 
-            // Additional Verified / Reviewed Record: Plastic x Wood
+            // Additional preliminary record (not marked verified): Plastic x Wood
             RecommendationRecord(
                 pairKey = getCanonicalKey(MaterialType.PLASTIC, MaterialType.WOOD),
                 materialA = if (MaterialType.PLASTIC.id <= MaterialType.WOOD.id) MaterialType.PLASTIC else MaterialType.WOOD,
@@ -238,7 +246,7 @@ object InitialDataSeeder {
                 isVerified = false
             ),
 
-            // Additional Verified / Reviewed Record: Glass x Wood
+            // Additional preliminary record (not marked verified): Glass x Wood
             RecommendationRecord(
                 pairKey = getCanonicalKey(MaterialType.GLASS, MaterialType.WOOD),
                 materialA = if (MaterialType.GLASS.id <= MaterialType.WOOD.id) MaterialType.GLASS else MaterialType.WOOD,
@@ -259,7 +267,7 @@ object InitialDataSeeder {
                 isVerified = false
             ),
 
-            // Additional Verified / Reviewed Record: Fabric x Wood
+            // Additional preliminary record (not marked verified): Fabric x Wood
             RecommendationRecord(
                 pairKey = getCanonicalKey(MaterialType.FABRIC, MaterialType.WOOD),
                 materialA = if (MaterialType.FABRIC.id <= MaterialType.WOOD.id) MaterialType.FABRIC else MaterialType.WOOD,
@@ -288,29 +296,10 @@ object InitialDataSeeder {
         pairKey: String
     ): RecommendationRecord {
         val (first, second) = if (m1.id <= m2.id) m1 to m2 else m2 to m1
-        val isCritical = first.isCriticalSubtype || second.isCriticalSubtype
-        val defaultGrade = if (isCritical) RecommendationGrade.GRADE_C else RecommendationGrade.GRADE_B
-
-        val suggestedAr = when {
-            first == MaterialType.PAPER && second == MaterialType.PAPER ->
-                "غراء بولي فينيل أسيتات المكتبي (PVA / Craft Glue) أو نشا معدل"
-            first == MaterialType.FABRIC && second == MaterialType.FABRIC ->
-                "لاصق نسيجي مرن قائم على البولي يوريثان أو اللاتكس (Fabric Glue)"
-            first == MaterialType.METAL && second == MaterialType.METAL ->
-                "إيبوكسي معدني ثنائي المكونات أو لاصق أكريليكي هيكلي (MMA)"
-            first == MaterialType.GLASS && second == MaterialType.GLASS ->
-                "لاصق UV الشفاف عالي النقاوة (أو سيليكون زجاجي للعزل فقط)"
-            first == MaterialType.PLASTIC && second == MaterialType.PLASTIC ->
-                "مشروط بنوع البلاستيك: لحام المذيبات لـ PVC/Acrylic، أو برايمر للأوليفينات"
-            else ->
-                "سجل تمهيدي قيد التوثيق الفني المعياري (Placeholder)"
-        }
-
-        val structuralNote = if (suggestedAr.contains("سيليكون")) {
-            "عزل فواصل وتثبيت مرن خفيف؛ سيليكون RTV ليس لاصقاً إنشائياً للأحمال الميكانيكية."
-        } else {
-            "المعلومات الحالية أولية وتسترشد بالمعايير العامة؛ لا تعتمد عليها في التطبيقات الإنشائية أو الحاملة للأوزان الحرجة."
-        }
+        val defaultGrade = RecommendationGrade.GRADE_C
+        val suggestedAr = "لا توجد توصية موثوقة حالياً لهذا الزوج من المواد."
+        val structuralNote =
+            "هذا الزوج قيد المراجعة؛ لا تستخدم هذه الخانة دليلاً على توافق لاصق بعينه أو على صلاحية الوصلة للأحمال."
 
         return RecommendationRecord(
             pairKey = pairKey,
@@ -319,13 +308,13 @@ object InitialDataSeeder {
             grade = defaultGrade,
             suggestedAdhesiveAr = suggestedAr,
             suggestedAdhesiveEn = "Preliminary Engineering Placeholder Record",
-            alternativeAdhesiveAr = if (isCritical) "يلزم فحص المادة قبل تحديد البديل" else "لاصق متعدد الأغراض عالي الجودة",
-            alternativeAdhesiveEn = "Pending verified empirical data",
-            explanationAr = "سجل تمهيدي قيد التوثيق الفني المعياري للربط بين (${first.nameAr}) و (${second.nameAr}). جاري تدقيق التوافق الكيميائي ومعايير الشد والقص المعتمدة تمهيداً لإدراج البيانات المخبرية الكاملة.",
-            explanationEn = "Placeholder reference record for ${first.nameEn} and ${second.nameEn}. Empirical bonding data undergoing standardization review.",
-            conditionsAndLimitationsAr = if (suggestedAr.contains("سيليكون")) "سيليكون مانع التسرب ليس لاصقاً إنشائياً بل مخصص لعزل الفواصل." else "تنبيه: يجب إجراء اختبار موضعي على عينة صغيرة قبل الاستخدام الفعلي. تأكد من نظافة وجفاف الأسطح.",
-            conditionsAndLimitationsEn = "Test on a small sacrificial sample before full application. Clean and dry surfaces thoroughly.",
-            safetyWarningsAr = "احرص دائماً على ارتداء معدات الوقاية الشخصية (نظارات وقفازات) وتأمين تهوية جيدة أثناء العمل مع أي مادة كيميائية لاصقة.",
+            alternativeAdhesiveAr = null,
+            alternativeAdhesiveEn = null,
+            explanationAr = "لا تتوفر في هذه النسخة توصية موثوقة لهذا الزوج من المواد (${first.nameAr} و${second.nameAr}). لا يعني ظهور الزوج أن توافق لاصق محدد قد تم إثباته.",
+            explanationEn = "Preliminary Engineering Placeholder Record",
+            conditionsAndLimitationsAr = "قبل شراء اللاصق، حدّد نوع كل مادة بدقة، وطبيعة الوصلة، والأحمال المتوقعة، والتعرض للماء والحرارة والحركة. راجع النشرة الفنية (TDS) وصحيفة بيانات السلامة (SDS) للمنتج المحدد؛ ولا تفترض أن وصف متعدد الأغراض يعني توافقه مع السطحين.",
+            conditionsAndLimitationsEn = "Identify both substrates and the joint's service conditions. Check the selected product's TDS and SDS; do not assume a general-purpose label guarantees compatibility.",
+            safetyWarningsAr = "لا تستخدم أي لاصق قبل قراءة ملصق العبوة وصحيفة بيانات السلامة (SDS). تختلف متطلبات القفازات والتهوية والحماية باختلاف المنتج وتركيبته.",
             safetyWarningsEn = "Always wear PPE and ensure adequate ventilation when using adhesives.",
             structuralNotesAr = structuralNote,
             references = emptyList(),

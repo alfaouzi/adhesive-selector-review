@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -52,6 +53,15 @@ interface PairRecommendationDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(entities: List<PairRecommendationEntity>)
+
+    @Query("DELETE FROM pair_recommendations")
+    suspend fun deleteAll()
+
+    @Transaction
+    suspend fun replaceAll(entities: List<PairRecommendationEntity>) {
+        deleteAll()
+        insertAll(entities)
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: PairRecommendationEntity)
