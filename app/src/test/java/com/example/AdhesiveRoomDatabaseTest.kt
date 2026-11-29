@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
  * Runs with Robolectric to test SQLite queries, DAOs, reactive Flows, and transactions.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [35])
 class AdhesiveRoomDatabaseTest {
 
     private lateinit var database: AdhesiveDatabase
